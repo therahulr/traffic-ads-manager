@@ -1,0 +1,87 @@
+// This is your Prisma schema file.
+// Learn more about it at https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Daily per-page traffic captured from GA4 or the live stream.
+model TrafficLog {
+  id          Int      @id @default(autoincrement())
+  page        String
+  source      String
+  medium      String?
+  campaign    String?
+  sessions    Int      @default(0)
+  pageViews   Int      @default(0)
+  bounceRate  Float?
+  avgDuration Float?   // seconds
+  date        DateTime @default(now())
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  @@index([date])
+  @@index([source])
+  @@map("traffic_logs")
+}
+
+/// Ad campaign definitions and cumulative performance totals.
+model AdCampaign {
+  id          Int       @id @default(autoincrement())
+  name        String
+  source      String    // e.g. google, facebook
+  medium      String    // e.g. cpc, display
+  clicks      Int       @default(0)
+  impressions Int       @default(0)
+  conversions Int       @default(0)
+  cost        Float     @default(0)
+  revenue     Float     @default(0)
+  status      String    @default("active") // active | paused | ended
+  startDate   DateTime?
+  endDate     DateTime?
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  @@index([status])
+  @@map("ad_campaigns")
+}
+
+/// Daily aggregate metrics snapshot fetched from GA4 and persisted locally.
+model AnalyticsSnapshot {
+  id          Int      @id @default(autoincrement())
+  date        DateTime @unique
+  totalUsers  Int      @default(0)
+  newUsers    Int      @default(0)
+  sessions    Int      @default(0)
+  pageViews   Int      @default(0)
+  bounceRate  Float?
+  avgDuration Float?   // seconds
+  topPages    String?  // JSON: [{ page, views }]
+  topSources  String?  // JSON: [{ source, sessions }]
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  @@index([date])
+  @@map("analytics_snapshots")
+}
+
+/// Structured event log for user activity, API sync results, and system errors.
+model SystemLog {
+  id         Int      @id @default(autoincrement())
+  level      String   // info | warn | error
+  category   String   // user_activity | api_sync | system_error
+  message    String
+  metadata   String?  // JSON object
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([level])
+  @@index([category])
+  @@index([created_at])
+  @@map("system_logs")
+}
